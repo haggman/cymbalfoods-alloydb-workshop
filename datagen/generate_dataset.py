@@ -30,7 +30,7 @@ def main() -> int:
     ap.add_argument("--scale", type=float, default=None, help="1 = lab, 10 = demo, 100 = Spanner")
     ap.add_argument("--no-ga4", action="store_true", help="skip the GA4 clickstream")
     ap.add_argument("--cut-only", action="store_true", help="only re-cut slices from the existing Parquet")
-    ap.add_argument("--slices", default="all", help="comma-separated slice names, or all")
+    ap.add_argument("--slices", default="all", help="comma-separated slice names, all, or none (cut no slices)")
     ap.add_argument("--skip-validate", action="store_true")
     a = ap.parse_args()
     if a.scale is not None:
@@ -162,7 +162,8 @@ def main() -> int:
     # ---- slices ---------------------------------------------------------------------------------------
     t = time.time()
     specs = slicer.load_specs()
-    want = list(specs) if a.slices == "all" else [s.strip() for s in a.slices.split(",")]
+    want = ([] if a.slices == "none" else list(specs) if a.slices == "all"
+            else [s.strip() for s in a.slices.split(",")])
     slice_manifests = {}
     for name in want:
         d = out / "slices" / name

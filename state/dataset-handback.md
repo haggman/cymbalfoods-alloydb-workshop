@@ -1,18 +1,51 @@
 # Handback: the Cymbal Foods dataset
 
-Answers `state/handoff-dataset.md` · written by the dataset conversation · updated after each stage · last update Oct 16, 2026 (Stage 2: first full run discarded, cf-v1.3)
+Answers `state/handoff-dataset.md` · written by the dataset conversation · updated after each stage · last update Nov 30, 2026 (dataset regenerated; text corpus written, embedded and staged)
 
 ## Status
 
 | Stage | State |
 | :-- | :-- |
 | 0 · Design doc | **Approved Oct 16, 2026** |
-| 1 · Relational and clickstream generator | **Staged** by Patrick's Colab run of notebook 10 on Oct 16 (0 problems; every count and planted moment matched the build environment). A rerun is due for the gift-set sell-out change (now mid-afternoon Eastern on Dec 14) |
-| 2 · Text corpus | Two sample runs reviewed (cf-v1.0, cf-v1.1). The first full run (Oct 16) is **discarded**: it ran in the sample's runtime and used that run's cached code (cf-v1.1) and local facts, not dea21bb's. Fixed in cf-v1.3; **waiting on a full run in a fresh runtime** |
+| 1 · Relational and clickstream generator | **Done.** Regenerated and staged Nov 30, 2026 (repo 99bf9cf, 0 validation problems). This run replaces the Oct 16 data |
+| 2 · Text corpus | **Done.** cf-v1.3, written, embedded and staged Nov 30, 2026: 98,835 documents, nothing left failing, every slice re-cut with its corpus tables |
 | 3 · Legacy SQL Server package | Not started; waits on the Module 1 checks (DMS SQL Server → AlloyDB) |
 | 4 · Load test | Not started. A local PostgreSQL 16 check is done (below) |
 
-## Patrick's run: notebook 10
+## Where the dataset stands (Nov 30, 2026)
+
+**Use these numbers, not the October ones further down.** The content changes made after Oct 16 (cuisine tags, moisture specifications, the gift-set sell-out) moved the generator's random streams, so most counts shifted a little. The answer key for every planted moment is `validation/plants.json` in the bucket; a lab should quote figures from it, or better, from a query the student runs.
+
+Staged at `gs://class-demo/alloydb-labs/cymbalfoods-alloydb-workshop/dataset/v1/`. Facts fingerprint `885b9f68dff3c7f0`; corpus prompt `cf-v1.3`; text by `gemini-3.8-flash`, embeddings `gemini-embedding-001` at 3,072 dimensions.
+
+| Slice | Rows | Rows with vectors | Size (CSV.gz) | Schema files |
+| :-- | --: | --: | --: | :-- |
+| full | 5,515,556 | 98,835 | 1,503 MB | schema.sql, schema-corpus.sql |
+| aldb002_search | 1,416,723 | 18,860 (835 descriptions, 12,533 reviews, 3,000 recipes, 2,492 quality reports) | 303 MB | schema.sql, schema-corpus.sql |
+| aldb003_agents | 958,508 | 1,826 (835 descriptions, 991 account notes) | 65 MB | schema.sql, schema-corpus.sql |
+| aldb004_datacloud | 3,413,779 | 0 | 161 MB | schema.sql |
+| aldb005_ops | 3,931,339 | 0 | 183 MB | schema.sql |
+
+Relational rows: 5,406,679 in 25 tables (835 products, 3,446 SKUs, 250,014 customers, 4,000 restaurant accounts, 998,815 orders, 3,072,759 order lines, 120,533 inbound lots, 140,541 production batches). GA4: 22,100,365 events over 365 days.
+
+Planted moments as generated on Nov 30:
+
+| ID | Now |
+| :-- | :-- |
+| P6 review themes | great value 4,835 · too hot 1,713 · clumping 1,676 · stale 968 · leaking 702 · wrong cinnamon 293 · musty smell 119 (of 70,000) |
+| P7 humid DC | clumping 7.92% for humid-DC batches vs 1.83% elsewhere |
+| P8 failed lot | **L-ES-2608-0117** (same code): 14 products, 27 batches on hold, 193 restaurants, 322 consumers, 12 stores, 802 orders |
+| P11 look-alikes | 20 business names shared by 47 accounts (unchanged) |
+| P13 can't ship | DC-CE Saigon on hand 0 (1,773 elsewhere); 198 substituted, 217 backordered; PO-26-014667 due Jan 5, 2027; the gift set's last sale is Dec 14, 2026 at 18:52 UTC (1:52 PM Eastern), with 3,096 GA4 views after |
+| P14 GA4 gap | 10,283 of 130,378 online 2026 orders (7.9%) have no purchase event |
+| P15 rush | Cyber Monday Nov 30, 2026: 1,662 online orders (Nov daily mean 415), busiest hour 22:00 ET; stores peak Black Friday Nov 27 (896) |
+| F1 fraud ring | 14 guest accounts over 2 ship-to addresses, 23 orders: 14 cancelled, 9 cleared |
+
+Corpus run: 98,835 documents generated in about 23 minutes with no rate limiting; 125 first drafts failed a hard check (108 of them reviews, mostly clumping or staleness wording outside its theme) and all were repaired; embeddings 17 minutes; staging 13 minutes; about $59.
+
+**Rerunning.** Notebook 10 now checks the corpus before it cuts slices (section 8). A re-cut (`REGENERATE = False`) pulls the corpus tables from the bucket and keeps them in the slices. A regeneration that produces the same facts keeps the corpus too. A regeneration that changes the facts stops before staging anything, because it would take the corpus out of the Module 2 and 3 slices; `REPLACE_CORPUS = True` overrides that, and notebook 11 (full, fresh runtime, about an hour) must then run again.
+
+## Patrick's run: notebook 10 (October; kept for the record)
 
 One run in a temp Qwiklabs project. About 15–20 minutes; the default Colab Enterprise runtime is enough (the run peaks near 4 GB of memory).
 
@@ -30,7 +63,7 @@ gcloud storage buckets add-iam-policy-binding gs://class-demo \
 
 If section 3 · The bucket guard reports the write probe FAILED, the grant didn't take; the cell prints the same command with the account filled in.
 
-## Patrick's run: notebook 11 (full)
+## Patrick's run: notebook 11 (full) (October; kept for the record)
 
 1. Push the repo (changed: `datagen/cfgen/corpus.py`, `fake_gemini.py`, `pipeline/11-text-corpus.ipynb`).
 2. In Colab Enterprise, upload the new `pipeline/11-text-corpus.ipynb` over the old one, then **Runtime → Restart session** (or connect a new runtime). Set `RUN_MODE = "full"`, **Run all**, and paste back the box section 13 · Handback prints. About 30 minutes.
@@ -67,8 +100,8 @@ Changes after the first full run (cf-v1.3):
 
 Open items:
 
-- **Notebook 10 and the corpus.** A notebook 10 run with `REGENERATE = True` re-cuts the slices without the corpus and, since slice folders are synchronized exactly, would remove the corpus CSVs from them (the corpus Parquet stays). Proposed fix: notebook 10 pulls the corpus Parquet back before cutting when `corpus/manifest.json` has the same facts fingerprint, and says the corpus is stale when it doesn't. Not made yet: it changes notebook 10, so it waits for Patrick's OK.
-- **Cost.** The design estimated about $55 batched or $110 online. The sample replaces that estimate before anything else is spent.
+- **Notebook 10 and the corpus: fixed Nov 30.** Notebook 10 used to re-cut the slices without the corpus on a regeneration, which removed the corpus CSVs from the staged slices. Section 8 now compares the facts fingerprint with `corpus/manifest.json` and keeps, omits or refuses accordingly (see "Rerunning" above). `generate_dataset.py` gained `--slices none` so the notebook can generate first and cut once.
+- **Cost: settled.** The full run cost about $59 online, against the design's estimate of $110.
 
 ## Stage 1: what was built
 
@@ -97,7 +130,7 @@ Open items:
 | DESIGN.md | `datagen/` | **Updated:** section 0.1 lists what the build changed; P8, P13, P15 and the slice table carry measured numbers |
 | README.md | `datagen/content/` | **Updated:** sources for names, origins (trade-data cross-check done), cities |
 
-## Row counts and sizes (lab scale, full run Oct 16)
+## Row counts and sizes (lab scale, full run Oct 16; superseded by the Nov 30 section above)
 
 | Table | Rows | | Table | Rows |
 | :-- | --: | :-- | :-- | --: |
@@ -128,6 +161,8 @@ Sizes: Parquet master 157 MB (+7.6 MB facts), GA4 356 MB, staged slices 670 MB (
 | aldb005_ops (2025–2026, with supply) | 3,926,264 | 183 MB | 27 |
 
 ## Planted moments: where they live and what finds them
+
+The queries still apply. The measured values in this table are from Oct 16; the Nov 30 values are in the section near the top.
 
 All verified by `cfgen/validate.py`; the answer key with queries is `validation/plants.json`. P1–P3 (the T-SQL traps) are Stage 3.
 
