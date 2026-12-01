@@ -50,13 +50,12 @@ Corpus run: 98,835 documents generated in about 23 minutes with no rate limiting
 One run in a temp Qwiklabs project. About 15–20 minutes; the default Colab Enterprise runtime is enough (the run peaks near 4 GB of memory).
 
 1. Push the repo (new: `datagen/` and `pipeline/10-generate-dataset.ipynb`).
-2. **Where:** Cloud Shell, as your own account (the `class-demo` owner). **What:** let the lab account write to the workshop prefix. Replace the first line with the lab's username:
+2. **Where:** Cloud Shell, as your own account (the `class-demo` owner). **What:** let the lab account write to the bucket. The grant covers the whole bucket, because `class-demo` uses fine-grained access and can't scope a grant to a folder. Replace the first line with the lab's username:
 
 ```bash
 LAB_USER=student-XX-XXXXXXXXXXXX@qwiklabs.net
 gcloud storage buckets add-iam-policy-binding gs://class-demo \
-  --member="user:${LAB_USER}" --role=roles/storage.objectAdmin \
-  --condition='expression=resource.name.startsWith("projects/_/buckets/class-demo/objects/alloydb-labs/cymbalfoods-alloydb-workshop/"),title=cymbalfoods-workshop-prefix'
+  --member="user:${LAB_USER}" --role=roles/storage.objectAdmin
 ```
 
 3. **Where:** Colab Enterprise in the lab project. **What:** upload `pipeline/10-generate-dataset.ipynb`, connect a runtime, **Run all**, and paste back the box the last cell (section 10 · Handback) prints.

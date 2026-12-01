@@ -16,17 +16,16 @@ All four steps run in **one** lab project, in order. Each ends with one handback
 ## Before step 1
 
 1. Push the repo: step 2 reads `pipeline/sqlserver/*.sql` from GitHub (`main`), and Cloud Shell clones it.
-2. Grant the lab account write access to the workshop prefix, from your own account:
+2. Grant the lab account write access to the bucket, from your own account:
 
 ```bash
 LAB_USER=student-XX-XXXXXXXXXXXX@qwiklabs.net   # the lab project's username
 gcloud storage buckets add-iam-policy-binding gs://class-demo \
-  --member="user:${LAB_USER}" --role=roles/storage.objectAdmin \
-  --condition='expression=resource.name.startsWith("projects/_/buckets/class-demo/objects/alloydb-labs/cymbalgoal-alloydb-workshop/"),title=cymbalgoal-workshop-prefix'
+  --member="user:${LAB_USER}" --role=roles/storage.objectAdmin
 ```
 
-`class-demo` is already readable anonymously, so no read grant is needed. The condition keeps the lab account's writes inside `cymbalgoal-alloydb-workshop/`; `cymbalgoal/` stays
-read-only for it (the notebooks also refuse to write there).
+`class-demo` is already readable anonymously, so no read grant is needed. The grant covers the whole bucket, because `class-demo` uses fine-grained
+access and can't scope a grant to a folder. The notebooks' own guard is what keeps writes out of `cymbalgoal/`.
 
 ## Step 1: provision (Cloud Shell, in the lab project)
 
